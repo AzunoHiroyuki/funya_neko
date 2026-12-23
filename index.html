@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>フニャ猫</title>
-<meta name="claude:search" content="デスクトップを歩く、線画のフニャフニャ猫のおもちゃ。つまむと背中がアーチ状にのび、持ち上げるとテローンと垂れ、放すと足からシュタッと着地する。猫どうしはぶつかるとぷよぷよつぶれ、台の端に乗ると重みで垂れ、広い台の上は歩きまわる。プルプル狙って高い所へ飛び、たまに失敗して落ちる。垂れた猫にはちょっかいを出す。デスクトップアプリとして入れると画面の上を歩く。デスクトップマスコット、desktop pet, stretchy cat.">
+<meta name="claude:search" content="デスクトップを歩く、線画のフニャフニャ猫のおもちゃ。つまむと背中がアーチ状にのび、持ち上げるとテローンと垂れ、放すと足からシュタッと着地する。猫どうしはぶつかるとぷよぷよつぶれ、台の端に乗ると重みで垂れ、広い台の上は歩きまわる。プルプル狙って高い所へ飛び、たまに失敗して落ちる。垂れた猫にはぺちぺちとちょっかいを出し、やり返され、飛びついてぶら下がる。デスクトップアプリとして入れると画面の上を歩く。デスクトップマスコット、desktop pet, stretchy cat.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["overlay","menu-bar"]}</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700&display=swap">
@@ -33,7 +33,7 @@ header p{margin:0 0 12px}
 </style>
 <header>
   <h1>フニャ猫</h1>
-  <p>つまんで、落として、台に乗せて、くっつけて。</p>
+  <div id="how" role="img"></div>
   <button id="go" hidden></button>
   <p id="note" role="status"></p>
 </header>
@@ -45,26 +45,29 @@ footer input{accent-color:var(--red);width:clamp(70px,20vw,180px);height:44px}
 footer button{white-space:nowrap}
 #done{position:fixed;z-index:2;top:24px;left:50%;transform:translateX(-50%);background:var(--red);color:#fff}
 #done:hover{background:#b81f2c}
-#menu{position:fixed;z-index:3;display:grid;gap:4px;padding:8px;background:#fff;border:3px solid var(--ink);border-radius:16px}
-#menu button{border:0;text-align:left}
-@media(max-width:480px){footer{gap:6px}footer button{padding:6px 10px}footer label span{position:absolute;clip-path:inset(50%)}}
+#menu{position:fixed;z-index:3;display:grid;grid-template-columns:repeat(4,auto);gap:4px;padding:8px;background:#fff;border:3px solid var(--ink);border-radius:16px}
+#menu button{border:0}
+svg{display:block;width:40px;height:32px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+footer button,#menu button{padding:3px 10px}footer i svg{width:30px}#go svg,#done svg{width:64px;height:44px}#how svg{width:min(330px,80vw);height:auto;margin:4px 0 12px;stroke:#111}
+button[aria-pressed=false]{opacity:.55}
+@media(max-width:480px){footer{gap:5px}footer button{padding:3px 5px}footer label{gap:4px}footer i svg{width:22px}footer input{width:58px}}
 </style>
 <footer>
-  <button data-a="add">ふやす</button>
-  <button data-a="del">へらす</button>
-  <button data-a="box">台</button>
-  <button data-a="snow">雪</button>
-  <label for="soft"><span>フニャ度</span><input id="soft" type="range" min="0" max="100" value="60"></label>
+  <button data-a="add"></button>
+  <button data-a="del"></button>
+  <button data-a="box"></button>
+  <button data-a="snow"></button>
+  <label for="soft"><i data-i="stiff"></i><input id="soft" type="range" min="0" max="100" value="60"><i data-i="floppy"></i></label>
 </footer>
-<button id="done" data-a="done" hidden>台をアイコンに重ねたら、ここを押して完了</button>
+<button id="done" data-a="done" hidden></button>
 <div id="menu" hidden>
-  <button data-a="add">猫をふやす</button>
-  <button data-a="del">猫をへらす</button>
-  <button data-a="box">台をおく</button>
-  <button data-a="edit" id="ed">台をなおす</button>
-  <button data-a="soft">もっとフニャフニャに</button>
-  <button data-a="snow">雪をふらせる・とめる</button>
-  <button data-a="back" id="back">ウィンドウにもどす</button>
+  <button data-a="add"></button>
+  <button data-a="del"></button>
+  <button data-a="box"></button>
+  <button data-a="edit" id="ed"></button>
+  <button data-a="soft"></button>
+  <button data-a="snow"></button>
+  <button data-a="back" id="back"></button>
 </div>
 <script>
 {
@@ -89,10 +92,14 @@ const WIDE=190, wide=b=>b.w>=WIDE;                              // これより�
 const busy=(b,me)=>!wide(b)&&cats.some(c=>c!==me&&(c.box===b||c.mode==='fall'&&c.goal===b));
 const edgeOf=(b,x)=>x<b.x?1:-1;                                 // 近い端から見た内側の向き
 const taken=(b,d,me)=>cats.some(c=>c!==me&&c.box===b&&c.mode==='perch'&&c.d===d);
+const hangs=c=>cats.includes(c)&&(c.mode==='perch'&&c.sag>.35||c.mode==='cling'||c.mode==='swing'||c.mode==='held'&&c.air>.7);   // 垂れている猫
+const rider=c=>cats.find(k=>k.mode==='swing'&&k.host===c);
+const open4=(c,me)=>c!==me&&hangs(c)&&!rider(c)&&c.p[N-1].y<floor-95;
+let fx=[];const pechi=(x,y,v)=>{fx.push({x,y,v,t:0,a:rnd(-.25,.25)});if(fx.length>14)fx.shift()};
 const ground0=c=>c.mode==='walk';
 class Cat{
   constructor(x,y){
-    this.d=this.dir=Math.random()<.5?-1:1; this.cx=x; this.mode='fall';this.t=0;this.cy=y;this.vx=this.vy=0;this.hs=0;this.cv=0;this.press=0;this.dust=0;this.sag=0;this.wL=-1e9;this.wR=1e9;this.sq=0;this.fail='';this.doya=0;this.bored=0;this.chase=0;this.prey=null;this.box=null;this.base=floor;
+    this.d=this.dir=Math.random()<.5?-1:1; this.cx=x; this.mode='fall';this.t=0;this.cy=y;this.vx=this.vy=0;this.hs=0;this.cv=0;this.press=0;this.dust=0;this.sag=0;this.wL=-1e9;this.wR=1e9;this.sq=0;this.fail='';this.doya=0;this.bored=0;this.chase=0;this.prey=null;this.box=null;this.base=floor;this.load=0;this.taps=0;this.ret=0;this.foe=null;this.host=null;this.aimCat=null;this.sorry=0;this.beat=0;
     this.p=[...Array(N)].map((_,i)=>({x:x+this.dir*(LEN/2-i*SEG),y:y+rnd(-6,6),vx:0,vy:0,px:0,py:0}));
     this.feet=LEGS.map(([u])=>({x:this.p[u|0].x,y:y+25,vx:0,vy:0,hx:this.p[u|0].x,hy:y}));
     this.tail={x:x-this.dir*80,y:y-30,vx:0,vy:0};
@@ -131,7 +138,7 @@ class Cat{
       this.fall(m('x'),Math.min(m('y'),floor-STAND-2),clamp(m('vx'),-900,900),clamp(m('vy'),-1100,900));
     }
   }
-  fall(x,y,vx,vy,goal){this.mode='fall';this.t=0;this.cx=x;this.cy=y;this.vx=vx;this.vy=vy;this.goal=goal||null;this.fail='';this.d=this.dir;this.box=null}
+  fall(x,y,vx,vy,goal){this.mode='fall';this.t=0;this.cx=x;this.cy=y;this.vx=vx;this.vy=vy;this.goal=goal||null;this.goal=goal||null;this.fail='';this.goalCat=null;this.canGrab=true;this.host=null;this.d=this.dir;this.box=null}
   land(b){                                                       // シュタッ (失敗したらべちゃ)
     this.dust=.32;this.t=0;this.plant=[null,null];this.cv=this.vx*.25;this.doya=!this.fail&&this.vy>330?1.7:0;
     if(b){
@@ -147,15 +154,20 @@ class Cat{
     this.fail='';
   }
   sit(){this.mode='perch';this.t=0;this.sag=0;this.left=rnd(11,20)}
+  leap(c){                                                       // 垂れた猫めがけてジャンプ
+    const q=c.p[N-1],sd=Math.sign(q.x-this.cx)||1,y0=this.fl-STAND,up=Math.max(20,y0-q.y-58),vy=-Math.sqrt(2*FALL*(up+14)),T=-vy/FALL;
+    this.dir=sd;this.fall(this.cx,y0,(q.x-sd*62-this.cx)/T,vy);this.goalCat=c}
+  hold(c){this.mode='swing';this.host=c;this.t=0;this.left=rnd(3.4,6);this.th=clamp(-this.vx*.0009,-.5,.5);this.tv=this.vx*.004+this.d*1.2;this.goal=this.goalCat=null;this.fail='';
+    c.p[N-1].vy+=420;c.p[N-2].vy+=300}
   hop(b,fail=''){                                                // 台にとびのる。fail: 'cling'=ふちにつかまる 'short'=とどかない
     const y0=this.fl,up=y0-b.y,sd=Math.sign(b.x-this.cx)||1,rise=fail==='short'?up*.55:fail?up-30:up,edge=b.x-sd*b.w/2;
     const tx=fail?edge-sd*(fail==='short'?70:R):wide(b)?b.x+rnd(-1,1)*(b.w/2-40):b.x,vy=-Math.sqrt(2*FALL*(rise+45)),T=-vy/FALL+Math.sqrt(90/FALL);
-    this.dir=sd;this.fall(this.cx,y0-STAND,(tx-this.cx)/T,vy,b);this.dir=this.d=Math.sign(tx-this.cx)||sd;this.fail=fail}
+    this.dir=sd;this.fall(this.cx,y0-STAND,(tx-this.cx)/T,vy,b);this.dir=this.d=Math.sign(tx-this.cx)||sd;this.fail=fail;this.canGrab=Math.random()<.6}
   hunt(dt){                                                      // 近くに垂れているものを見つけたらチョイチョイ
     this.bored-=dt;this.prey=null;if(this.bored>0||this.act==='aim'||this.act==='splat')return;
     let best=null,bd=330;
-    for(const c of cats){if(c===this||!(c.mode==='perch'&&c.sag>.35||c.mode==='cling'||c.mode==='held'&&c.air>.7))continue;
-      const q=c.p[N-1],l=Math.abs(q.x-this.cx);if(q.y>this.fl-160&&q.y<this.fl+15&&l<bd){bd=l;best=[c,q]}}
+    for(const c of cats){if(c===this||!hangs(c))continue;
+      const q=c.p[N-1],l=Math.abs(q.x-this.cx);if(q.y>this.fl-140&&q.y<this.fl+15&&l<bd){bd=l;best=[c,q]}}
     if(!best){if(this.act==='paw')this.left=0;return}
     if((this.chase+=dt)>6.5){this.chase=0;this.bored=rnd(7,13);if(this.act==='paw')this.left=0;return}
     const q=best[1],sd=Math.sign(q.x-this.cx)||1,a=bd-LEN/2;
@@ -183,7 +195,10 @@ class Cat{
       }
       if(this.act==='long')this.act='loaf';
     }
-    if(this.act==='aim'){
+    if(this.act==='aim'&&this.aimCat){
+      const c=this.aimCat;if(!open4(c,this)){this.aimCat=null;this.act='idle'}
+      else if(this.left<0){this.act='idle';this.aimCat=null;this.leap(c);return}
+    }else if(this.act==='aim'){
       if(!boxes.includes(this.aim)||busy(this.aim,this))this.act='idle';
       else if(this.left<0){const r=Math.random();this.act='idle';this.hop(this.aim,r<.18?'cling':r<.3?'short':'');return}
     }
@@ -192,6 +207,9 @@ class Cat{
       this.act=r<.5?'walk':r<.68?'idle':r<.84?'long':'loaf';
       this.left=this.act==='walk'?rnd(3,8):this.act==='loaf'?rnd(4,8):rnd(1.5,3);
       if(this.act==='walk'&&Math.random()<.4)this.dir*=-1;
+      const up=cats.filter(c=>open4(c,this)&&this.fl-c.p[N-1].y>118&&this.fl-c.p[N-1].y<620&&Math.abs(c.p[N-1].x-this.cx)<440);
+      if(up.length&&Math.random()<.5){
+        this.aimCat=up[Math.random()*up.length|0];this.act='aim';this.left=rnd(1,1.6);this.dir=Math.sign(this.aimCat.p[N-1].x-this.cx)||1;return}
       const near=boxes.filter(b=>b!==this.box&&!busy(b,this)&&Math.abs(b.x-this.cx)<620&&this.fl-b.y>30&&this.fl-b.y<680);
       if(near.length&&Math.random()<.42){                          // 高い所が好き
         const pick=()=>near[Math.random()*near.length|0],a=pick(),b=pick();this.aim=a.y<b.y?a:b;
@@ -226,8 +244,13 @@ class Cat{
       const go=Math.min(1,this.t/.22),k=lerp(90,900,go);         // 空中でくるっと足を下に
       P.forEach((p,i)=>{const u=i/(N-1);free[i]=false;
         this.pull(p,this.cx+this.d*(.5-u)*LEN*.95,this.cy-13*Math.sin(Math.PI*u),k,.4,dt,this.vx,this.vy)});
+      if(this.canGrab&&!this.fail&&this.t>.12){                  // つかめるところに垂れた体があれば、つかむ
+        const hx=this.cx+this.d*46,hy=this.cy-12;
+        for(const c of cats){if(!open4(c,this))continue;const q=c.p[N-1],l=Math.hypot(q.x-hx,q.y-hy);
+          if(l<(c===this.goalCat?(this.vy>-190?125:30):44)){this.hold(c);break}}
+      }
       const foot=this.cy+STAND,was=foot-this.vy*dt;
-      if(this.vy>0){
+      if(this.vy>0&&this.mode==='fall'){
         const b=boxes.find(b=>(!this.goal||b===this.goal)&&b!==this.skip&&was<=b.y+1&&foot>=b.y&&Math.abs(this.cx-b.x)<b.w/2+28&&!busy(b,this));
         if(this.fail==='cling'&&this.goal&&this.cy>this.goal.y+6){this.mode='cling';this.box=this.goal;this.t=0}
         else if(b&&!this.fail)this.land(b);
@@ -239,6 +262,20 @@ class Cat{
       }
       if(this.mode!=='fall')this.skip=null;
     }
+    this.load=lerp(this.load,rider(this)?1:0,1-Math.exp(-dt*5));
+    if(this.mode==='swing'){                                     // プランプラン
+      const c=this.host,q=hangs(c)&&c.p[N-1];this.left-=dt;
+      if(!q||this.left<0){
+        this.fall(P[5].x,Math.min(P[5].y,floor-STAND-2),clamp(P[8].vx,-420,420),-60);this.canGrab=false;this.bored=4;
+        if(q&&c.mode==='perch'&&Math.random()<.4){               // 重さに負けて、いっしょに落ちる
+          const b=c.box;c.skip=b;c.fall(c.p[8].x,Math.min(c.p[8].y,floor-STAND-2),-c.d*40,60);c.fail='short';c.canGrab=false}
+      }else{
+        this.tv+=(-9*Math.sin(this.th)-this.tv*.5+2.6*Math.cos(this.t*3))*dt;this.th=clamp(this.th+this.tv*dt,-1.1,1.1);
+        const sg=SEG*lerp(.85,1.25,soft);
+        P.forEach((p,i)=>{free[i]=false;const a=this.th*(1+i*.045),l=46+i*sg;
+          this.pull(p,q.x+Math.sin(a)*l-this.d*24*(1-i/N),Math.min(q.y+Math.cos(a)*l,floor-R),k0*2,z*1.3,dt)});
+        this.cx=P[5].x}
+    }
     if(this.mode==='cling'){                                     // ふちにしがみついて、ずるずる…
       const b=this.box,t=this.t,d=this.d;
       if(!boxes.includes(b)||t>2){this.skip=b;this.fall(P[4].x-d*14,clamp(P[4].y,0,floor-STAND-2),-d*60,40);this.fail='short'}
@@ -246,7 +283,7 @@ class Cat{
         P.forEach((p,i)=>{free[i]=false;this.pull(p,x+Math.sin(t*17-i*.5)*i*.55,b.y+4+slip+i*sg,k0*1.6,z*1.4,dt)})}
     }
     if(this.mode==='perch'){
-      const b=this.box;this.left-=dt;
+      const b=this.box;if(!(this.ret>0||this.load>.3))this.left-=dt;
       if(!boxes.includes(b))this.fall(P[0].x,b.y-STAND,0,0);
       else if(this.left<0&&wide(b)){
         const e=b.x-this.d*b.w/2;
@@ -256,13 +293,14 @@ class Cat{
       else if(this.left<0){this.skip=b;this.fall(P[0].x,b.y-STAND,this.d*110,-330)}
       else{
         this.sag+=(1-this.sag)*dt*(this.t>.35?.45:0);
-        const d=this.d,flat=Math.min(b.w*.5+8,64),edge=b.x-d*(b.w/2),xh=edge+d*flat,q=R*Math.PI/2,sg=SEG*lerp(.8,lerp(1.4,2.5,soft),this.sag)*(1+.03*Math.sin(this.t*2.4)),br=Math.sin(this.t*2.6)*1.2;this.cx=wide(b)?xh:b.x;
+        const d=this.d,flat=Math.min(b.w*.5+8,64),edge=b.x-d*(b.w/2),xh=edge+d*flat,q=R*Math.PI/2,sg=SEG*lerp(.8,lerp(1.4,2.5,soft),this.sag)*(1+.03*Math.sin(this.t*2.4)+.32*this.load),br=Math.sin(this.t*2.6)*1.2;this.cx=wide(b)?xh:b.x;
         P.forEach((p,i)=>{free[i]=false;let x=xh,y;
           if(i<3)y=b.y-42+i*8+br;
           else{let l=(i-2)*sg;
             if(l<flat){x=xh-d*l;y=b.y-R}
             else if((l-=flat)<q){x=edge-d*Math.sin(l/R)*R;y=b.y-Math.cos(l/R)*R}
             else{x=edge-d*R;y=b.y+l-q}}
+          if(this.load>.05&&i>4){const k=rider(this);if(k)x+=Math.sin(k.th)*46*((i-4)/(N-5))**2}
           this.pull(p,x,y,k0*1.3*(1-.4*i/N),z*1.3,dt)});
       }
     }
@@ -284,7 +322,7 @@ class Cat{
         }else if(this.cool[s]<0&&P[e].y>floor-R-3&&ty>floor-STAND-50)this.plant[s]=P[e].x;
         if(this.plant[s]===null&&this.idx>2&&this.idx<N-3){       // 宙づり: 手から両側へ丸く垂れる
           let x=tx,y=ty;const l=SEG*lerp(1.7,2.9,soft),k=s?1:-1,sd=k*-this.dir,end=s?1.2:2.5,sway=Math.sin(this.t*2.6+s)*.07;
-          for(let j=1;j<=n;j++){const i=this.idx+k*j,th=lerp(.1,end,j/n)+sway*j/n;x+=sd*Math.cos(th)*l;y+=Math.sin(th)*l;free[i]=false;
+          for(let j=1;j<=n;j++){const i=this.idx+k*j,th=lerp(.1,end,j/n)+sway*j/n;const m=s?l*(1+.4*this.load):l;x+=sd*Math.cos(th)*m;y+=Math.sin(th)*m;free[i]=false;
             this.pull(P[i],x,y,lerp(k0*2.4,k0*.75,j/n),z,dt)}
         }
       });
@@ -329,6 +367,11 @@ class Cat{
       const f=this.feet[k],h=this.at(u),pl=held&&this.plant[k<2?0:1]!==null;
       if(this.mode==='fall'){
         const e=1-Math.exp(-dt*16);f.x=h.x+lerp(f.x-f.hx,s*(k<2?7:-7),e);f.y=Math.min(h.y+lerp(f.y-f.hy,37,e),floor-FOOT);f.vx=f.vy=0;
+      }else if(this.mode==='swing'&&this.host){
+        const e=1-Math.exp(-dt*40),q=this.host.p[N-1];
+        if(k<2){f.x=lerp(f.x,q.x+(k?-9:9),e);f.y=lerp(f.y,q.y+6,e)}
+        else{f.x=lerp(f.x,h.x+s*(k===2?10:-7)+Math.sin(this.t*9+k*3)*7,e);f.y=lerp(f.y,Math.min(h.y+27,floor-FOOT),e)}
+        f.vx=f.vy=0;
       }else if(this.mode==='cling'){
         const b=this.box,e=1-Math.exp(-dt*30);
         if(k<2){f.x=lerp(f.x,b.x-s*(b.w/2-(k?20:8))-s*Math.max(0,this.t-1.4)*20,e);f.y=lerp(f.y,b.y-7+Math.max(0,Math.sin(this.t*20+k*3))*-4,e)}
@@ -345,7 +388,7 @@ class Cat{
         if(k===0&&ground&&this.prey){                            // チョイチョイ、…、チョイチョイ
           const [c,q]=this.prey,b=(this.t*3.6)%5,sw=b<3.99?Math.sin(Math.PI*(b%1)):0,hx=P[0].x+s*16,hy=P[0].y-4,ax=q.x-hx,ay=q.y-hy,m=Math.min(1,74/(Math.hypot(ax,ay)||1));
           f.x=lerp(hx+s*18,hx+ax*m,sw);f.y=lerp(hy+6,hy+ay*m,sw);
-          if(sw>.93&&!this.tap){this.tap=1;for(let i=5;i<N;i++){const v=((i-4)/(N-5))**2;c.p[i].vx+=s*430*v;c.p[i].vy-=90*v}c.tail.vx+=s*500;if(c.mode==='perch')c.left-=.25}
+          if(sw>.93&&!this.tap){this.tap=1;for(let i=5;i<N;i++){const v=((i-4)/(N-5))**2;c.p[i].vx+=s*430*v;c.p[i].vy-=90*v}c.tail.vx+=s*500;pechi(f.x,f.y,s);c.taps++;if(c.taps>1&&c.mode!=='swing'){c.foe=this;c.ret=2.4}if(c.mode==='perch')c.left-=.12}
           if(sw<.5)this.tap=0;
         }
       }else{
@@ -357,6 +400,18 @@ class Cat{
       }
       f.hx=h.x;f.hy=h.y;
     }
+    if(this.sorry>0)this.sorry-=dt;
+    if(this.ret>0){                                              // ぺちぺちのお返し (後ろ足で)
+      this.ret-=dt;const e=this.foe,f=this.feet[3],h=P[N-1],o=e&&cats.includes(e)&&e.mode==='walk'?e.headPos():null;
+      if(!o||this.ret<=0||Math.hypot(o.x-h.x,o.y-h.y)>150||(this.mode!=='perch'&&this.mode!=='held')){this.ret=0;this.taps=0}
+      else{
+        const v=Math.sign(o.x-h.x)||1,b=(this.t*4.3)%4,sw=b<2.99?Math.sin(Math.PI*(b%1)):0,tx=o.x-v*34,ty=o.y-14,ax=tx-h.x,ay=ty-h.y,m=Math.min(1,88/(Math.hypot(ax,ay)||1));
+        f.x=lerp(h.x+v*17,h.x+ax*m,sw);f.y=Math.min(lerp(h.y+20,h.y+ay*m,sw),floor-FOOT);f.vx=f.vy=0;
+        if(sw>.93&&!this.slap){this.slap=1;pechi(f.x,f.y-6,v);e.hv+=v*5;e.sq=26;e.cv+=v*42;e.p[0].vx+=v*260;for(let i=7;i<N;i++)P[i].vx+=v*120;
+          if(++e.beat>5){e.beat=0;e.sorry=1.8;e.chase=0;e.prey=null;e.bored=rnd(6,10);e.act='walk';e.dir=v;e.left=2.2;this.ret=.25}}
+        if(sw<.5)this.slap=0;
+      }
+    }else if(this.taps&&Math.random()<dt*.25)this.taps=0;
     /* しっぽ */
     const e=P[N-1],c=P[N-3],l=Math.hypot(e.x-c.x,e.y-c.y)||1,ux=(e.x-c.x)/l,uy=(e.y-c.y)/l;
     const gx=e.x-s*(32+Math.sin(this.t*3+this.phase)*5),gy=e.y-45+Math.sin(this.t*2.3)*4;
@@ -373,7 +428,7 @@ class Cat{
       for(let j=0;j<=n;j++){const t=j/n,t2=t*t,t3=t2*t,f=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3);
         const r=this.rad((i+t)/(N-1));dots.push([f('x'),Math.min(f('y'),this.fl-Math.min(r,R)),r])}
     }
-    const paw=this.mode==='walk'&&this.prey;for(const [u,k] of LEGS)if(k||!paw)cap(this.at(u),this.feet[k],9,8.6);
+    const paw=this.mode==='walk'&&this.prey,kick=this.ret>0,arms=this.mode==='swing';for(const [u,k] of LEGS)if((k||!paw)&&!(kick&&k===3)&&!(arms&&k<2))cap(this.at(u),this.feet[k],9,8.6);
     const cut=dots.length,e=P[N-1],T=this.tail,mx=lerp(e.x,T.x,.62),my=lerp(e.y,T.y,.35);let o=e;
     for(let i=1;i<=8;i++){const t=i/8,q={x:(1-t)**2*e.x+2*t*(1-t)*mx+t*t*T.x,y:(1-t)**2*e.y+2*t*(1-t)*my+t*t*T.y};cap(o,q,lerp(5,9,(i-1)/8),lerp(5,9,t));o=q}
     for(let i=0;i<cut;i++){const q=dots[i];q[0]=clamp(q[0],Math.min(this.wL+q[2],this.wR-q[2]),this.wR-q[2])}
@@ -388,6 +443,8 @@ class Cat{
     g.closePath();g.fill();g.stroke();
     const S=this.d<0?-1:1;
     if(paw){dots.length=0;cap({x:this.p[0].x+S*16,y:this.p[0].y-4},this.feet[0],8.5,9);ink(dots)}
+    if(kick){dots.length=0;cap(this.p[N-1],this.feet[3],8.5,9);ink(dots)}
+    if(arms)for(const k of [1,0]){dots.length=0;cap({x:this.p[0].x+S*(k?8:20),y:this.p[0].y-6},this.feet[k],8.5,9);ink(dots)}
     if(this.mode!=='held'&&this.doya>0&&this.doya<1.45){          // キラリ
       const t=1.45-this.doya,star=(x,y,r,a)=>{if(r<1)return;g.save();g.translate(x,y);g.rotate(a);g.beginPath();
         g.moveTo(r,0);for(let i=0;i<4;i++){const a=i*Math.PI/2;g.quadraticCurveTo(Math.cos(a+Math.PI/4)*r*.14,Math.sin(a+Math.PI/4)*r*.14,Math.cos(a+Math.PI/2)*r,Math.sin(a+Math.PI/2)*r)}
@@ -395,7 +452,7 @@ class Cat{
       const pop=(t,l)=>t<0||t>l?0:Math.sin(Math.PI*Math.sqrt(t/l));
       star(h.x+S*50,h.y-32,30*pop(t,.75),t*1.1);star(h.x+S*68,h.y-6,13*pop(t-.35,.6),-t);
     }
-    if(this.mode==='cling'||this.mode==='walk'&&this.act==='splat'){ // あせ
+    if(this.mode==='cling'||this.mode==='perch'&&this.load>.5||this.mode==='walk'&&(this.act==='splat'||this.sorry>0)){ // あせ
       const t=this.t*1.5%1;g.fillStyle='#8fd6ff';g.strokeStyle='#111';g.lineWidth=2.4;
       for(const v of [-1,1]){const x=h.x+v*(56+t*14),y=h.y-26-Math.sin(t*3)*12;g.beginPath();g.moveTo(x,y-9);g.quadraticCurveTo(x+8,y+5,x,y+6);g.quadraticCurveTo(x-8,y+5,x,y-9);g.fill();g.stroke()}
     }
@@ -418,6 +475,7 @@ function meet(dt){
       a.wR=Math.min(a.wR,Math.max(m,A[1]-34));b.wL=Math.max(b.wL,Math.min(m,B[0]+34));
       a.want=Math.max(a.want,dep);b.want=Math.max(b.want,dep);
     }else{
+      if(a.host===b||b.host===a||a.goalCat===b||b.goalCat===a)continue;
       const P=a.p[6],Q=b.p[6];if(Math.hypot(P.x-Q.x,P.y-Q.y)>420)continue;
       for(const u of blobs(a))for(const v of blobs(b)){
         const dx=v[0]-u[0],dy=v[1]-u[1],l=Math.hypot(dx,dy)||1,o=u[2]+v[2]-l;if(o<=0)continue;
@@ -445,7 +503,7 @@ function drawBox(b){
 }
 function fit(){for(const b of boxes){b.x=clamp(b.x,b.w/2,W-b.w/2);b.y=clamp(b.y,90,Math.max(90,floor-b.h))}}
 function setup(){
-  boxes=load(over?'box-desk':'box',null)??(over?[]:[{x:W*.74,y:floor-190,w:76,h:70},{x:W*.3,y:floor-120,w:76,h:70}]);fit()}
+  boxes=load(over?'box-desk':'box',null)??(over?[]:[{x:W*.74,y:floor-Math.min(300,floor*.56),w:76,h:70},{x:W*.3,y:floor-120,w:76,h:70}]);fit()}
 
 /* ---- 画面 ---- */
 function size(){
@@ -465,11 +523,54 @@ function frame(now){
       g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fillStyle='#fff';g.fill();if(over){g.strokeStyle='#5a7f9a66';g.lineWidth=.7;g.stroke()}}
   }
   for(const b of boxes)drawBox(b);
-  for(const c of cats)if(c!==held)c.draw(g);if(held)held.draw(g);
+  const rank=c=>c===held?1:c.ret>0?3:c.mode==='swing'?2:0;
+  for(const c of [...cats].sort((a,b)=>rank(a)-rank(b)))c.draw(g);
+  fx=fx.filter(f=>(f.t+=dt)<.38);
+  for(const f of fx){                                            // 当たった印: はじける星と飛び散る線
+    const k=f.t/.38,u=1-(1-k)**3,r=(9+9*u)*(k>.6?(1-k)/.4:1);g.save();g.translate(f.x+f.v*6,f.y-4);g.rotate(f.a);g.lineCap=g.lineJoin='round';
+    g.beginPath();for(let i=0;i<7;i++){const a=i*Math.PI*2/7,p=14+17*u,q=p+10*(1-k);g.moveTo(Math.cos(a)*p,Math.sin(a)*p);g.lineTo(Math.cos(a)*q,Math.sin(a)*q)}
+    g.strokeStyle='#fff';g.lineWidth=7;g.stroke();g.strokeStyle='#111';g.lineWidth=3.2;g.stroke();
+    g.beginPath();for(let i=0;i<14;i++){const a=(i+1)*Math.PI/7,q=i%2?r:r*.5;g[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}
+    g.closePath();g.fillStyle='#ffd93b';g.fill();g.lineWidth=2.6;g.stroke();g.restore()}
   if(over)through();
   requestAnimationFrame(frame);
 }
 function find(x,y,pad){for(let i=cats.length;i--;){const k=cats[i].hit(x,y,pad);if(k>=0)return[cats[i],k]}return null}
+
+/* ---- 絵のボタン (読み上げと吹き出しだけは言葉で) ---- */
+const ja=/^ja/.test(navigator.language||'ja'),T=(a,b)=>ja?a:b;html.lang=T('ja','en');
+const cat=(x,y,k)=>`<path transform="translate(${x} ${y}) scale(${k})" stroke-width="${3/k}" fill="#fff" d="M-47-20C-46-46-42-57-33-56C-22-55-17-38-14-24C-8-26 0-27 6-28C6-50 11-62 20-61C33-60 38-42 39-17C52-14 60-8 59 2C58 14 50 17 42 19C25 25-15 27-37 23C-54 20-60 11-59 0C-58-10-54-15-47-20Z"/>`;
+const svg=(d,b='0 0 50 40')=>`<svg viewBox="${b}" aria-hidden="true">${d}</svg>`;
+const screen=cat(26,24,.24)+'<rect x="4" y="4" width="44" height="28" rx="4"/><path d="M26 32v5M17 37h18"/>';
+const ART={
+  add:cat(16,27,.25)+'<path d="M42 9v14M35 16h14"/>',
+  del:cat(16,27,.25)+'<path d="M35 16h14"/>',
+  box:'<rect x="5" y="12" width="26" height="23" rx="4"/><path d="M42 6v14M35 13h14"/>',
+  edit:'<rect x="8" y="5" width="26" height="22" rx="4"/><path d="M36 29l8 8M44 30v7h-7"/>',
+  snow:'<path d="M25 5v30M12 12.5l26 15M38 12.5l-26 15M21 7l4 4 4-4M21 33l4-4 4 4M12 18l5-2-1-6M38 22l-5 2 1 6M38 18l-5-2 1-6M12 22l5 2-1 6"/>',
+  soft:'<path d="M5 34C10 34 10 10 22 10S33 34 38 34M44 24V7M39 12l5-5 5 5"/>',
+  back:'<rect x="5" y="5" width="40" height="30" rx="4"/><path d="M5 13h40"/>'+cat(25,28,.2),
+  done:'<path d="M9 21l11 11L42 8" stroke-width="6"/>',
+  stiff:'<path d="M6 20h38" stroke-width="9"/>',
+  floppy:'<path d="M5 25C11 5 18 5 24 20S38 36 45 14" stroke-width="9"/>',
+  install:screen+'<path d="M26-13v13M20-6l6 6 6-6"/>',
+  open:screen,
+  release:screen
+};
+const SAY={add:T('猫をふやす','Add a cat'),del:T('猫をへらす','Remove a cat'),box:T('台をおく','Add a box'),edit:T('台をなおす','Move boxes'),snow:T('雪','Snow'),soft:T('もっとフニャフニャに','Floppier'),
+  back:T('ウィンドウにもどす','Back to window'),done:T('台の位置を決定','Done'),install:T('デスクトップで飼う','Install on desktop'),open:T('アプリをひらく','Open the app'),release:T('デスクトップに放す','Let out on the desktop')};
+const put=(e,k)=>{e.innerHTML=svg(ART[k],k==='install'?'0 -15 52 54':k==='open'||k==='release'?'0 0 52 40':undefined);if(SAY[k]){e.title=SAY[k];e.setAttribute('aria-label',SAY[k])}};
+document.querySelectorAll('[data-a]').forEach(e=>put(e,e.dataset.a));document.querySelectorAll('[data-i]').forEach(e=>put(e,e.dataset.i));
+$('soft').setAttribute('aria-label',T('フニャフニャ度','Floppiness'));cv.setAttribute('aria-label',T('歩きまわる線画の猫。つまんで持ち上げられます','Line-drawn cats walking around. Pinch one to lift it'));
+{ /* 遊びかた: 歩く → つまむ → テローン */
+  const hand=(x,y)=>`<path transform="translate(${x} ${y})" fill="#ffd93b" stroke-width="2.5" d="M0 0l0 20 5-4 4 9 5-2-4-9 7-1z"/>`,go=x=>`<path stroke="#fff" stroke-width="4" d="M${x} 52h16m-6-6l6 6-6 6"/>`;
+  const body=(d,w)=>`<path d="${d}" stroke-width="${w+5}"/><path d="${d}" stroke="#fff" stroke-width="${w}"/>`;
+  $('how').innerHTML=svg(body('M28 66H66M28 66V80M36 66V80M58 66V80M66 66V80M66 64L76 48',7)+cat(27,54,.33)+go(90)
+    +body('M136 72C150 72 146 34 160 34S172 72 186 72M136 72V82M144 72V82M178 72V82M186 72V82M187 70L196 56',8)+cat(133,60,.33)+hand(161,28)+go(206)
+    +body('M252 66C238 34 262 22 272 24S296 40 300 58M300 58L302 70M296 56L292 68',10)+cat(258,70,-.33)+hand(271,16),'0 8 330 84');
+  $('how').setAttribute('aria-label',T('背中をつまんで持ち上げると、のびて垂れます','Pinch a back and lift: the cat stretches and droops'));
+}
+const showSnow=()=>document.querySelectorAll('[data-a=snow]').forEach(e=>e.setAttribute('aria-pressed',snowOn));showSnow();
 
 /* ---- つまむ ---- */
 let down=null,drag=null;const menu=$('menu');
@@ -506,11 +607,11 @@ const act={
   box(){boxes.push({x:W/2+rnd(-60,60),y:Math.max(100,floor-rnd(150,240)),w:76,h:70});fit();keep();if(over)act.edit()},
   edit(){edit=true;$('done').hidden=false},
   done(){edit=false;sel=null;$('done').hidden=true;keep()},
-  snow(){snowOn=!snowOn;save('snow',snowOn)},
+  snow(){snowOn=!snowOn;save('snow',snowOn);showSnow()},
   soft(){setSoft(soft>=1?0:Math.min(1,soft+.25))},
   back(){save('out',false);desk?.window.setOptions({}).catch(()=>{})}
 };
-document.addEventListener('click',e=>{const a=e.target.dataset?.a;if(a){act[a]();menu.hidden=true}});
+document.addEventListener('click',e=>{const a=e.target.closest?.('[data-a]')?.dataset.a;if(a){act[a]();menu.hidden=true}});
 $('soft').addEventListener('input',e=>setSoft(e.target.value/100));
 
 /* ---- デスクトップアプリとして ---- */
@@ -528,7 +629,7 @@ function icon(n,mono){const c=document.createElement('canvas');c.width=c.height=
 async function release(){
   save('out',true);
   const r=await desk.window.setOptions(OPT);
-  if(r.applied==='next_open')note('準備できました。一度アプリを終了して、もう一度開くと出てきます。');
+  if(r.applied==='next_open')note(T('準備できました。一度アプリを終了して、もう一度開くと出てきます。','Ready. Quit the app and open it again.'));
 }
 async function overlay(){
   over=true;html.classList.add('over');
@@ -538,7 +639,7 @@ async function overlay(){
   let org=await desk.window.getBounds(),n=0,busy=false;
   setInterval(async()=>{if(busy||held)return;busy=true;try{if(n++%25===0)org=await desk.window.getBounds();
     const c=await desk.screen.getCursorScreenPoint();if(!held)ptr={x:c.x-org.x,y:c.y-org.y}}catch{}busy=false},80);
-  desk.tray.set({icon:icon(64,true),toolTip:'フニャ猫',menu:[{label:'猫をふやす',click:act.add},{label:'猫をへらす',click:act.del},{label:'アイコンに台をおく',click:act.box},{label:'台をなおす',click:act.edit},{label:'もっとフニャフニャに',click:act.soft},{label:'雪をふらせる・とめる',click:act.snow},{type:'separator'},{label:'ウィンドウにもどす',click:act.back}]}).catch(()=>{});
+  desk.tray.set({icon:icon(64,true),toolTip:'フニャ猫',menu:[['🐱＋','add'],['🐱－','del'],['⬜＋','box'],['⬜↔','edit'],['〰️','soft'],['❄️','snow'],['↩️','back']].map(([m,k])=>({label:m+'  '+SAY[k],click:act[k]}))}).catch(()=>{});
 }
 async function boot(){
   const d=await window.claude?.use?.('desktop').catch(()=>null),go=$('go');
@@ -548,19 +649,19 @@ async function boot(){
     if(ok==='granted'&&cur?.applied.transparent&&load('out',false)){
       try{await overlay();return}catch{over=false;html.classList.remove('over');size();setup();act.back();return}
     }
-    go.hidden=false;go.textContent='デスクトップに放す';
+    go.hidden=false;put(go,'release');
     go.onclick=async()=>{try{
       if(await d.permissions.state('overlay')==='denied')await d.permissions.manage();
       await d.permissions.request(['overlay','menu-bar']);await release();
-    }catch(e){save('out',false);note(/^ENOTSUP/.test(e.message)?'先に「アプリとしてインストール」してから開いてください。':'画面の上に出す許可がもらえませんでした。もう一度押すとやり直せます。')}};
+    }catch(e){save('out',false);note(/^ENOTSUP/.test(e.message)?T('先に「アプリとしてインストール」してから開いてください。','Install this as an app first, then open it.'):T('画面の上に出す許可がもらえませんでした。もう一度押すとやり直せます。','Permission to float on the screen was not given. Press again to retry.'))}};
     return;
   }
   const show=s=>{
     if(s==='opened'||s==='cancelled')return;
     const open=s==='installed'&&d.install.open;
-    if(open||s==='available'){go.hidden=false;go.textContent=open?'アプリをひらく':'デスクトップで飼う';
-      go.onclick=()=>d.install[open?'open':'request']().then(show,()=>note('うまくいきませんでした。もう一度お試しください。'))}
-    else{go.hidden=true;note('パソコンのClaudeデスクトップアプリで開くと、本物のデスクトップに放せます。')}
+    if(open||s==='available'){go.hidden=false;put(go,open?'open':'install');
+      go.onclick=()=>d.install[open?'open':'request']().then(show,()=>note(T('うまくいきませんでした。もう一度お試しください。','That did not work. Please try again.')))}
+    else{go.hidden=true;note(T('パソコンのClaudeデスクトップアプリで開くと、本物のデスクトップに放せます。','Open this in the Claude desktop app to let the cats out on your real desktop.'))}
   };
   show(d?.install?await d.install.state().catch(()=>''):'');
 }
